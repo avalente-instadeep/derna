@@ -121,7 +121,7 @@ int Zuker::calculate_Z(ostream &fout) {
         int lb = sigma(b,j);
         if (b == n) continue;
 
-        std::cout << "\rZ -- Completed: " << (((n<<1)-b)*(b-1))/(n*(n-1.)) * 100 << "%" << std::flush;
+        // std::cout << "\rZ -- Completed: " << (((n<<1)-b)*(b-1))/(n*(n-1.)) * 100 << "%" << std::flush;
         int pb = protein[b];
         const int n_codon_b = n_codon[pb];
 
@@ -256,7 +256,7 @@ void Zuker::calculate_E() {
 
 
     for (int len = 4; len < nuc_len; ++len) {
-        std::cout << "\rE/M -- Completed: " << (len*1.0/nuc_len) * 100 << "%" << std::flush;
+        // std::cout << "\rE/M -- Completed: " << (len*1.0/nuc_len) * 100 << "%" << std::flush;
 
         int max_a = n - (int)floor(len/3);
         for (int a = 0; a < max_a; ++a) {
@@ -1051,12 +1051,11 @@ double Zuker::internal_CAI(double lambda, int a, int b,int i, int j, int x, int 
                     int tt = cx + cy + ch + ck;
                     int ppc = protein[c-1], pnd = protein[d+1];
                     int pna = protein[a+1], ppb = protein[b-1];
-                    const int safe_n_codon = n;
 
-                    const int n_codon_dn = (pnd >= 0 && pnd < safe_n_codon) ? n_codon[pnd] : 0;
-                    const int n_codon_pc = (ppc >= 0 && ppc < safe_n_codon) ? n_codon[ppc] : 0;
-                    const int n_codon_an = (pna >= 0 && pna < safe_n_codon) ? n_codon[pna] : 0;
-                    const int n_codon_pb = (ppb >= 0 && ppb < safe_n_codon) ? n_codon[ppb] : 0;
+                    const int n_codon_dn = (d+1 < n) ? n_codon[pnd] : 0;
+                    const int n_codon_pc = (c-1 >= 0) ? n_codon[ppc] : 0;
+                    const int n_codon_an = (a+1 < n) ? n_codon[pna] : 0;
+                    const int n_codon_pb = (b-1 >= 0) ? n_codon[ppb] : 0;
 
 
                     if (ll == 1 && lr == 1) {
@@ -1911,7 +1910,7 @@ void Zuker::traceback() {
                     int lc = sigma(c,i1);
                     if (lc < 1 || rj - lc < 4) continue;
                     for (hx = 0; hx < n_codon_c; ++hx) {
-                        
+
                         int hi = nucleotides[pc][hx][i1];
                         int en_e = Access_E(c,b,i1,j,hx,y) + AU[hi][yj];
                         int en_z;
@@ -3342,7 +3341,7 @@ void Zuker::traceback_B() {
 
 }
 
-void Zuker::traceback_B2(double lambda) {
+void Zuker::traceback_B2(ostream & fout, double lambda) {
 
     int s = 0;
     int t = 0;
@@ -3369,6 +3368,7 @@ void Zuker::traceback_B2(double lambda) {
         int x  = sector[s].x;
         int y  = sector[s].y;
         int ml = sector[s--].ml;
+        cout << "Bactracking outer loop: s=" << s << ", a=" << a << ", b=" << b << ", i=" << i << ", j=" << j << ", x=" << x << ", y=" << y << endl;
 
         int idx = index(a,b,i,j,x,y);
         int pa = protein[a];
@@ -3390,8 +3390,6 @@ void Zuker::traceback_B2(double lambda) {
         codon_selection[a] = x;
         codon_selection[b] = y;
 
-
-
         if (ml==2) {
             bp_bond[++t].i = li;
             bp_bond[t].j   = rj;
@@ -3401,6 +3399,7 @@ void Zuker::traceback_B2(double lambda) {
         if (ml == 0) {
             double energy;
             bt = Access_OB(idx);
+            cout << "Backtracking outer loop, mode OUTLOOP: bt=" << bt << endl;
             oij = Access_O(a,b,i,j,x,y);
             switch (bt) {
                 int kj; //c1, i1_
@@ -3456,6 +3455,7 @@ void Zuker::traceback_B2(double lambda) {
         else {
             bt = Access_MB(idx);
             oij = Access_M1(a,b,i,j,x,y);
+            cout << "Backtracking outer loop, mode MULTILOOP: bt=" << bt << endl;
             switch (bt) {
                 int hi, kj;
                 int c1, i1_;
@@ -3540,6 +3540,7 @@ void Zuker::traceback_B2(double lambda) {
 
         idx = index(a,b,i,j,x,y);
         bt = Access_EB(idx);
+        cout << "Backtracking paired mode: a=" << a << ", b=" << b << ", i=" << i << ", j" << j << ", x=" << x << ", y" << y << "bt=" << bt << endl;
         string h,str;
         vector<int> values, nuc;
         vector<int> ss, codon;
@@ -3655,7 +3656,6 @@ void Zuker::traceback_B2(double lambda) {
                     assign(nucle_seq,nuc,li+1);
                     goto OUTLOOP;
                 } else {
-
                     l = values[0], xi_ = values[2], _yj = values[3], a1 = values[5], x1 = values[6] , b1 = values[7], y1 = values[8];
                     energy = lambda*hairpin_loop(xi,yj,xi_,_yj,l-1) + (lambda-1)*add_hairpin_CAI_2(a,b,x,y,a1,x1,b1,y1);
                     nucle_seq[li+1] = xi_;
@@ -3664,7 +3664,6 @@ void Zuker::traceback_B2(double lambda) {
                 }
                 break;
             case -3:
-
                 sector[s+1].ml = sector[s+2].ml = 1;
                 double en;
                 en = eij - lambda*(AU[xi][yj] + ML_intern + ML_closing);
@@ -3704,7 +3703,6 @@ void Zuker::traceback_B2(double lambda) {
                 break;
 
             case -4:
-
                 c = E_bt[idx][0], d = E_bt[idx][1], i1 = E_bt[idx][2], j1 = E_bt[idx][3], hx = E_bt[idx][4], ky = E_bt[idx][5], hi = E_bt[idx][6], kj = E_bt[idx][7];
                 energy = Access_E1(c, d, i1, j1, hx, ky) + lambda * stacking(xi, yj, hi, kj) + (lambda-1)*(add_CAI(a,c,x) + add_CAI(b,d,y));
                 lc = sigma(c,i1), ld = sigma(d,j1);
@@ -3973,6 +3971,8 @@ double Zuker::calculate_CAI_O(ostream & fout, double lambda) {
                     minX = x, minY = y;
                 }
 
+                cout << "calculate_CAI_O: a=" << a << ", b=" << b << ", i=" << i << ", j=" << j << ", x=" << x << ", y="
+                   << y << ", energy=" << ret << ", bt=" << t << ", cai=" << cai << ", mfe=" << mfe << endl;
                 Access_O(idx) = ret;
                 Access_OB(idx) = t;
 
@@ -4009,7 +4009,7 @@ void Zuker::calculate_CAI_E(double lambda) {
 
     int nuc_len = 3*n;
     for (int len = 4; len < nuc_len; ++len) {
-        std::cout << "\rE/M -- Completed: " << (len*1.0/nuc_len) * 100 << "%" << std::flush;
+        // std::cout << "\rE/M -- Completed: " << (len*1.0/nuc_len) * 100 << "%" << std::flush;
         int max_a = n - (int)floor(len/3);
         for (int a = 0, b; a < max_a; ++a) {
             for (int i = 0; i < 3; ++i) {
@@ -4071,6 +4071,9 @@ void Zuker::calculate_CAI_E(double lambda) {
                             temp = E_bt[index(a,b,i,j,x,y)];
                         }
 
+                        cout << "calculate_CAI_E: a=" << a << ", b=" << b << ", i=" << i << ", j=" << j << ", x=" << x
+                            << ", y=" << y << ", energy=" << min_energy << ", bt=" << t << ", cai="
+                            << E_CAI[index(a,b,i,j,x,y)] << ", mfe=" << E2[index(a,b,i,j,x,y)] << endl;
                         Access_E1(a,b,i,j,x,y) = min_energy;
 
                         Access_EB(a,b,i,j,x,y) = t;
@@ -4177,7 +4180,7 @@ void Zuker::calculate_CAI_M(int a, int b, int i, int j, int x, int y, double lam
 
     if (type > 0) {
         min_energy = min(min_energy, Access_E1(idx) + lambda*ML_intern + lambda*AU[ni][nj]);
-        if (greaterThan(energy, min_energy)) {
+        if (energy > min_energy) {
             energy = min_energy;
             t = -1;
             mfe = Access_E2(idx) + lambda*ML_intern + lambda*AU[ni][nj];
@@ -4187,7 +4190,7 @@ void Zuker::calculate_CAI_M(int a, int b, int i, int j, int x, int y, double lam
 
     if (i <= 1) {
         min_energy = min(min_energy, Access_M1(a,b,i+1,j,x,y) + lambda*ML_BASE); //, idx - 108
-        if (greaterThan(energy, min_energy)) {
+        if (energy > min_energy) {
             energy = min_energy;
             t = -2;
             mfe = Access_M2(a,b,i+1,j,x,y) + lambda*ML_BASE;
@@ -4208,7 +4211,7 @@ void Zuker::calculate_CAI_M(int a, int b, int i, int j, int x, int y, double lam
             }
         }
 
-        if (greaterThan(energy, min_energy)) {
+        if (energy > min_energy) {
             energy = min_energy;
             temp = temp2;
 
@@ -4219,7 +4222,7 @@ void Zuker::calculate_CAI_M(int a, int b, int i, int j, int x, int y, double lam
 
     if (j >= 1) {
         min_energy = min(min_energy, Access_M1(a,b,i,j-1,x,y) + lambda*ML_BASE); //, idx - 36
-        if (greaterThan(energy, min_energy)) {
+        if (energy > min_energy) {
             energy = min_energy;
             t = -4;
             mfe = Access_M2(a,b,i,j-1,x,y) + lambda*ML_BASE;
@@ -4240,7 +4243,7 @@ void Zuker::calculate_CAI_M(int a, int b, int i, int j, int x, int y, double lam
                 }
             }
         }
-        if (greaterThan(energy, min_energy)) {
+        if (energy > min_energy) {
             energy = min_energy;
             temp = temp2;
             t = -5;
@@ -4294,7 +4297,7 @@ void Zuker::calculate_CAI_M(int a, int b, int i, int j, int x, int y, double lam
 
     min_energy = min(min_energy, bi_energy);
 
-    if (greaterThan(energy, min_energy)) {
+    if (energy > min_energy) {
         energy = min_energy;
         t = -6;
         temp = bi_temp;
@@ -4316,6 +4319,9 @@ void Zuker::calculate_CAI_M(int a, int b, int i, int j, int x, int y, double lam
     Access_MB(idx) = t;
     M_bt[idx] = temp;
 
+    cout << "calculate_CAI_M: a=" << a << ", b=" << b << ", i=" << i << ", j=" << j << ", x=" << x << ", y=" << y
+        << ", energy=" << M1[idx] << ", bt=" << MB[idx] << ", cai=" << M_CAI[idx] << ", mfe=" << M2[idx] << endl;
+
 }
 
 void Zuker::lambda_swipe(double incr, ostream &fout, string & outfile) {
@@ -4335,7 +4341,7 @@ void Zuker::lambda_swipe(double incr, ostream &fout, string & outfile) {
         double Ov = calculate_CAI_O(fout,lambda);
         O_buffer[index] = Ov;
         cout << "traceback" << endl;
-        traceback_B2(lambda);
+        traceback_B2(fout, lambda);
         get_rna_cai(rna);
         get_bp(bp);
         fout << "rna: " << rna << endl;
@@ -4385,7 +4391,7 @@ void Zuker::lambda_swipe_2(double threshold, double threshold2, ostream &fout, s
             reinit();
             fout << "lambda: " << left_lambda << endl;
             double left_O = calculate_CAI_O(fout,left_lambda);
-            traceback_B2(left_lambda);
+            traceback_B2(fout, left_lambda);
             get_rna_cai(left_rna);
             get_bp(left_bp);
             left_CAI = evaluate_CAI(left_rna, protein, 1);
@@ -4415,7 +4421,7 @@ void Zuker::lambda_swipe_2(double threshold, double threshold2, ostream &fout, s
             reinit();
             fout << "lambda: " << right_lambda << endl;
             double right_O = calculate_CAI_O(fout,right_lambda);
-            traceback_B2(right_lambda);
+            traceback_B2(fout, right_lambda);
             get_rna_cai(right_rna);
             get_bp(right_bp);
             right_CAI = evaluate_CAI(right_rna, protein, 1);
@@ -4494,7 +4500,7 @@ void Zuker::lambda_swipe_3(double threshold, double threshold2, ostream &fout, s
             reinit();
             fout << "lambda: " << left_lambda << endl;
             double left_O = calculate_CAI_O(fout,left_lambda);
-            traceback_B2(left_lambda);
+            traceback_B2(fout, left_lambda);
             get_rna_cai(left_rna);
             get_bp(left_bp);
             left_CAI = evaluate_CAI(left_rna, protein, 1);
@@ -4524,7 +4530,7 @@ void Zuker::lambda_swipe_3(double threshold, double threshold2, ostream &fout, s
             reinit();
             fout << "lambda: " << right_lambda << endl;
             double right_O = calculate_CAI_O(fout,right_lambda);
-            traceback_B2(right_lambda);
+            traceback_B2(fout, right_lambda);
             get_rna_cai(right_rna);
             get_bp(right_bp);
             right_CAI = evaluate_CAI(right_rna, protein, 1);
@@ -4869,6 +4875,10 @@ void Zuker::reinit() {
     codon_selection.resize(n,-1);
     minX = -1, minY = -1;
     e = inf;
+}
+
+double Zuker::get_optim_mfe() {
+    return Z2[index(0, n-1, 0, 2, minX, minY)];
 }
 
 void Zuker::maxCAISeq() {

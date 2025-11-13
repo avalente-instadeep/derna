@@ -47,6 +47,7 @@ public:
     Zuker(const Zuker &);
     ~Zuker();
     void init_values();
+    double get_optim_mfe();
 
     /**
      * Fill the vector Z where Z[i] stores the minimum free energy at i
@@ -129,7 +130,7 @@ public:
      * */
 
 
-    void traceback_B2(double lambda);
+    void traceback_B2(ostream & fout, double lambda);
 
     void traceback_MFE(double lambda);
 

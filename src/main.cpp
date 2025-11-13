@@ -222,7 +222,7 @@ int main(int argc, char *argv[]) {
         fout << "lambda: " << lambda << endl;
         double energy_cai = Z.calculate_CAI_O(fout, lambda);
 
-        Z.traceback_B2(lambda);
+        Z.traceback_B2(fout, lambda);
         string zuker_cai_rna(3*n,'.'), zuker_cai_bp(3*n,'.');
         string zuker_cai_rna_X(3*n, '.');
         Z.get_rna_X(zuker_cai_rna_X);
@@ -243,6 +243,7 @@ int main(int argc, char *argv[]) {
 
         fout << "Codon Adaptation Index: " << CAI_s << endl;
         fout << "Minimum Free Energy: " << MFE/100 << endl;
+        fout << "MFE orig: " << Z.get_optim_mfe() << endl;
     }
 
     if (zuker && lambda_swipe) {
